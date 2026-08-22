@@ -1,0 +1,52 @@
+rules:
+  - id: SG001
+    name: Open SSH Access
+    provider: aws
+    resource_type: security_group
+    severity: high
+    condition:
+      port: 22
+      cidr: 0.0.0.0/0
+
+  - id: DB001
+    name: Public Database Exposure
+    provider: aws
+    resource_type: security_group
+    severity: critical
+    condition:
+      port: 5432
+      cidr: 0.0.0.0/0
+
+  - id: S3001
+    name: Unencrypted Storage
+    provider: aws
+    resource_type: s3
+    severity: medium
+    condition:
+      encryption: false
+
+  - id: SG002
+    name: Open SSH Access GCP
+    provider: gcp
+    resource_type: firewall_rule
+    severity: high
+    condition:
+      port: 22
+      cidr: 0.0.0.0/0
+
+  - id: DB002
+    name: Public Database Exposure GCP
+    provider: gcp
+    resource_type: firewall_rule
+    severity: critical
+    condition:
+      port: 5432
+      cidr: 0.0.0.0/0
+
+  - id: S3002
+    name: Unencrypted Storage GCP
+    provider: gcp
+    resource_type: storage_bucket
+    severity: medium
+    condition:
+      encryption: false

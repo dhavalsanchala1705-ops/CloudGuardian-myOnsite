@@ -1,0 +1,57 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v2
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run Terraform Scan
+        run: |
+          python backend/app/core/scanner/terraform_scanner.py
+
+      - name: Run Cloud Scan
+        run: |
+          python backend/app/core/scanner/aws_scanner.py
+          python backend/app/core/scanner/gcp_scanner.py
+
+      - name: Check for Violations
+        id: check_violations
+        run: |
+          python backend/app/core/rule_engine.py --check
+
+      - name: Remediate Violations
+        if: steps.check_violations.outputs.violations_found == 'true'
+        run: |
+          python backend/app/core/remediation/production.py
+
+      - name: Verify Compliance
+        run: |
+          python backend/app/core/scanner/terraform_scanner.py --verify
+
+      - name: Deploy
+        if: steps.check_violations.outputs.violations_found == 'false'
+        run: |
+          echo "Deploying application..." # Replace with actual deployment command
+
+      - name: Block Deployment
+        if: steps.check_violations.outputs.violations_found == 'true'
+        run: |
+          echo "Deployment blocked due to unresolved violations." 
+          exit 1
